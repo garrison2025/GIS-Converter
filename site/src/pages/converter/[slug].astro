@@ -4,6 +4,7 @@ import {getRouteNote, formats} from '../../data/content.mjs';
 import {routeGuides} from '../../data/route-guides.mjs';
 import {supportedDemoScenarios,SCENARIO_LABELS} from '../../lib/demo-gis-scenarios.mjs';
 import {getSeoLaunchConfig} from '../../lib/seo-launch-config.mjs';
+import {routeTitle,routeDescription,routeAnswer,formatReferences,buildSchema,serializeSchema} from '../../lib/geo-metadata.mjs';
 export function getStaticPaths(){return routes.map(([slug,from,to])=>({params:{slug},props:{from,to,slug}}));}
 const seo=getSeoLaunchConfig(process.env);
 const {from,to,slug}=Astro.props;
@@ -20,8 +21,17 @@ const scenarios=supportedDemoScenarios(from,to);
  <meta name="viewport" content="width=device-width, initial-scale=1"/>
  <meta name="robots" content={seo.robots}/>
  {seo.indexable&&<link rel="canonical" href={seo.canonical('/converter/'+slug+'/')}/>}
- <meta name="description" content={info.context+' Convert locally with GDAL/WebAssembly; review the result before use.'}/>
- <title>{label} Converter — GIS Converter</title>
+ <meta name="description" content={routeDescription(slug)}/>
+ <title>{routeTitle(from,to)}</title>
+ <meta property="og:type" content="website"/>
+ <meta property="og:site_name" content="GIS Converter"/>
+ <meta property="og:title" content={routeTitle(from,to)}/>
+ <meta property="og:description" content={routeDescription(slug)}/>
+ <meta name="twitter:card" content="summary"/>
+ <meta name="twitter:title" content={routeTitle(from,to)}/>
+ <meta name="twitter:description" content={routeDescription(slug)}/>
+ {seo.indexable&&<meta property="og:url" content={seo.canonical('/converter/'+slug+'/')}/>}
+ {seo.indexable&&<script is:inline type="application/ld+json" set:html={serializeSchema(buildSchema(seo,slug))}></script>}
  <style>
  :root{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#173047;background:#f7fafc;font-synthesis:none}
  *{box-sizing:border-box}body{margin:0;line-height:1.6}a{color:#08796d}
@@ -146,7 +156,7 @@ const scenarios=supportedDemoScenarios(from,to);
  <nav class="crumb" aria-label="Breadcrumb"><a href="/">All converters</a> <span aria-hidden="true">›</span> {label}</nav>
  <p class="eyebrow">GDAL / WebAssembly · Local file processing</p>
  <h1>{label} — online file converter</h1>
- <p class="lead">{info.context}</p>
+ <p class="lead">{info.context} {routeAnswer(from,to)}</p>
  <div class="meta"><span class="tag">{seo.indexable?'Free GIS converter':'Free test tool'}</span><span class="tag">Single file or up to 3 in a batch</span><span class="tag">15 MiB per file</span><span class="tag">No file uploads to our servers</span></div>
  <p class="change-route">Wrong input or output format? <a href="#route-switch">Choose a different converter</a></p>
  <div class="grid">
@@ -253,6 +263,7 @@ const scenarios=supportedDemoScenarios(from,to);
    <article><h3>What the download contains</h3><p>{guide.output}</p></article>
    <article><h3>Verify the converted file</h3><p>{guide.verify}</p></article>
    <article><h3>Common mistake to avoid</h3><p>{guide.mistake}</p></article>
+   <article class="wide"><h3>Format documentation</h3><p>For independent format details, consult the <a href={formatReferences[from]}>{info.source.name} documentation</a> and <a href={formatReferences[to]}>{info.target.name} documentation</a> from GDAL. These references describe the formats and drivers; the limits above apply to this browser tool.</p></article>
   </div>
   <div class="faq" aria-label="Frequently asked questions">
    <h2>Questions about {info.source.name} to {info.target.name}</h2>
