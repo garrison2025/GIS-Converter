@@ -26,6 +26,9 @@ try{
  const titles=new Set(),descriptions=new Set(),examples=new Set(),questions=new Set();
  const homepage=read('index.html');
  assert(homepage.includes('noindex,nofollow'),'Homepage lost noindex');
+ assert(homepage.includes('What is GIS Converter?'),'Missing static direct answer');
+ assert(homepage.includes('property="og:title"'),'Missing homepage social title');
+ assert(!homepage.includes('application/ld+json'),'Preview must not publish canonical schema');
  const liveSlugs=new Set([...homepage.matchAll(/href="\/converter\/([a-z-]+)\/"/g)].map(m=>m[1]));
  assert.equal(liveSlugs.size,19,'Homepage must link to precisely the 19 supported routes');
  const failures=[];
@@ -40,6 +43,9 @@ try{
    const description=match(page,/<meta\s+name="description"\s+content="([^"]+)"/i);
    const h1=match(page,/<h1[^>]*>([\s\S]*?)<\/h1>/i);
    assert(title&&description&&h1,'Missing title, meta description or H1');
+   assert(page.includes('property="og:title"')&&page.includes('name="twitter:description"'),'Missing social metadata');
+   assert(page.includes('Format documentation')&&page.includes('https://gdal.org/en/stable/drivers/vector/'),'Missing official format references');
+   assert(!page.includes('application/ld+json'),'Preview must not publish canonical schema');
    assert(!titles.has(title),'Duplicate SEO title: '+title);
    assert(!descriptions.has(description),'Duplicate SEO description');
    titles.add(title);descriptions.add(description);

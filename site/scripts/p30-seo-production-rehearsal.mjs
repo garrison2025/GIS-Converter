@@ -95,6 +95,30 @@ try{
   }
   assert.equal(report.testedPages,20);
  });
+ check('GEO catalogue lists exactly 19 approved tool URLs without preview hosts',()=>{
+  const llms=read('llms.txt');
+  const links=[...llms.matchAll(/\]\((https:\/\/gis-launch\.example\/converter\/[a-z-]+\/)\)/g)].map(x=>x[1]);
+  assert.deepEqual(links,routes.map(([slug])=>publicOrigin+'/converter/'+slug+'/'));
+  assert(!llms.includes('pages.dev'));
+  assert(llms.includes('15 MiB')&&llms.includes('30 MiB'));
+ });
+ check('Production JSON-LD and social URLs correspond to actual visible tool pages',()=>{
+  for(const [i,page] of ['index.html',...routes.map(([slug])=>'converter/'+slug+'/index.html')].entries()){
+   const html=read(page),url=i===0?publicOrigin+'/':publicOrigin+'/converter/'+routes[i-1][0]+'/';
+   const match=html.match(/<script[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/i);
+   assert(match,'Missing JSON-LD on '+page);
+   const graph=JSON.parse(match[1])['@graph'];
+   assert(graph.some(node=>node.url===url));
+   assert(html.includes('property="og:url" content="'+url+'"'));
+   if(i===0)assert.equal(graph.find(node=>node['@type']==='CollectionPage').mainEntity.numberOfItems,19);
+   else{
+    const app=graph.find(node=>node['@type']==='WebApplication');
+    assert.equal(app.offers.price,0);
+    assert.equal(app.isAccessibleForFree,true);
+    assert.equal(graph.find(node=>node['@type']==='BreadcrumbList').itemListElement[1].item,url);
+   }
+  }
+ });
  check('Production robots allows crawling and uses the same sitemap as canonicals',()=>{
   const robots=read('robots.txt');
   assert.match(robots,/User-agent:\s*\*/i);

@@ -7,7 +7,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {getSeoLaunchConfig} from '../src/lib/seo-launch-config.mjs';
-import {routes} from '../src/lib/gdal-matrix.mjs';
+import {routes} from '../src/lib/converter-routes.mjs';
+import {buildLlmsTxt} from '../src/lib/geo-metadata.mjs';
 const files=['index.html',...routes.map(([slug])=>'converter/'+slug+'/index.html')];
 function ensure(test,message){if(!test)throw Error('P30 SEO build gate: '+message)}
 const escapeXml=text=>String(text).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
@@ -20,6 +21,14 @@ export function writeSeoAssets({dir='dist',env=process.env}={}){
  ensure(files.length===20,'Canonical pages matrix changed');
  for(const [i,file] of files.entries()){
   const html=read(file),canonical=seo.indexable?seo.sitemapUrls[i]:null;
+  ensure(html.includes('property="og:title"')&&html.includes('name="twitter:title"'),'Missing social metadata on '+file);
+  const schemas=[...html.matchAll(/<script[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/gi)];
+  ensure(schemas.length===(seo.indexable?1:0),'Unexpected schema count on '+file);
+  if(seo.indexable){
+   const graph=JSON.parse(schemas[0][1])['@graph'];
+   ensure(Array.isArray(graph)&&graph.some(node=>node.url===canonical),'Schema does not match canonical on '+file);
+   ensure(html.includes('property="og:url" content="'+canonical+'"'),'Social URL differs from canonical '+file);
+  }
   ensure(html.includes('<meta name="robots" content="'+seo.robots+'"'),
    'Incorrect robots directive on '+file);
   if(seo.indexable){
@@ -36,6 +45,7 @@ export function writeSeoAssets({dir='dist',env=process.env}={}){
   ensure(/Disallow:\s*\/(?:\s|$)/i.test(robots),'Preview robots.txt must disallow crawling');
   ensure(!fs.existsSync(path.join(root,'sitemap.xml')),
    'Preview must not publish an unapproved production sitemap');
+  ensure(!fs.existsSync(path.join(root,'llms.txt')),'Preview must not publish an unapproved AI URL catalogue');
   return {
    mode:seo.mode,indexing:'noindex',canonicalCount:0,sitemapUrlCount:0,
    sitemap:null,customDomain:null,previewRobotsBlocked:true
@@ -65,6 +75,9 @@ export function writeSeoAssets({dir='dist',env=process.env}={}){
   seo.sitemapUrls.map(url=>'  <url><loc>'+escapeXml(url)+'</loc></url>').join('\n')+
   '\n</urlset>\n';
  write('sitemap.xml',sitemap);
+ const llms=buildLlmsTxt(seo);
+ ensure(seo.sitemapUrls.slice(1).every(url=>llms.includes('('+url+')')),'Missing tool from llms.txt');
+ write('llms.txt',llms);
  return {
   mode:seo.mode,indexing:'index',canonicalCount:files.length,
   sitemapUrlCount:seo.sitemapUrls.length,

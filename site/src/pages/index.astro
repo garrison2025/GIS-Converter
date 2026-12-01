@@ -2,6 +2,7 @@
 import {routes,FORMAT_CODES} from '../lib/converter-routes.mjs';
 import {formats} from '../data/content.mjs';
 import {getSeoLaunchConfig} from '../lib/seo-launch-config.mjs';
+import {homeTitle,homeDescription,homeFacts,formatReferences,buildSchema,serializeSchema} from '../lib/geo-metadata.mjs';
 const seo=getSeoLaunchConfig(process.env);
 const groups=['kml','kmz','shp','geojson','gpx','csv'].map(source=>({
  source,label:formats[source].name,links:routes.filter(([,s])=>s===source)
@@ -14,8 +15,17 @@ const groups=['kml','kmz','shp','geojson','gpx','csv'].map(source=>({
  <meta name="viewport" content="width=device-width, initial-scale=1"/>
  <meta name="robots" content={seo.robots}/>
  {seo.indexable&&<link rel="canonical" href={seo.canonical('/')}/>}
- <meta name="description" content="Browser-based KML, KMZ, Shapefile, GeoJSON, GPX and CSV conversions powered by GDAL WebAssembly. Your GIS input stays in the browser."/>
- <title>GIS Converter — Convert KML, KMZ, SHP, GeoJSON, GPX & CSV</title>
+ <meta name="description" content={homeDescription}/>
+ <title>{homeTitle}</title>
+ <meta property="og:type" content="website"/>
+ <meta property="og:site_name" content="GIS Converter"/>
+ <meta property="og:title" content={homeTitle}/>
+ <meta property="og:description" content={homeDescription}/>
+ <meta name="twitter:card" content="summary"/>
+ <meta name="twitter:title" content={homeTitle}/>
+ <meta name="twitter:description" content={homeDescription}/>
+ {seo.indexable&&<meta property="og:url" content={seo.canonical('/')}/>}
+ {seo.indexable&&<script is:inline type="application/ld+json" set:html={serializeSchema(buildSchema(seo))}></script>}
  <style>
  :root{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#193047;background:#f7fafc;font-synthesis:none}
  *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;line-height:1.65}a{color:inherit}
@@ -122,10 +132,15 @@ const groups=['kml','kmz','shp','geojson','gpx','csv'].map(source=>({
   </div></div>
  </section>
  <section id="formats" class="section container"><h2>Formats we support</h2><p class="intro">KML/KMZ are widely used with Google Earth; Shapefile is a multi-file GIS dataset; GeoJSON is a web mapping format; GPX is for GPS tracks and waypoints; CSV works best with longitude and latitude columns.</p>
-  <p class="micro">See each converter for input requirements and known limits. This site remains noindex during quality review.</p>
+  <p class="micro">See each converter for input requirements and known limits.{!seo.indexable&&' This preview remains excluded from indexing during quality review.'}</p>
+  <p>Format references: {Object.entries(formatReferences).map(([code,url],i)=><>{i>0?' · ':''}<a href={url}>{formats[code].name} documentation (GDAL)</a></>)}</p>
+ </section>
+ <section class="section container" id="faq" aria-label="Frequently asked questions">
+  <h2>GIS conversion questions</h2>
+  {homeFacts.map(([question,answer])=><article class="step" style="margin-top:12px"><h3>{question}</h3><p>{answer}</p></article>)}
  </section>
  </main>
- <footer class="container footer"><span>© GIS Converter · Engineering preview</span><span>Browser-local conversion · No payment features enabled</span></footer>
+ <footer class="container footer"><span>© GIS Converter{!seo.indexable&&' · Engineering preview'}</span><span>Browser-local conversion · No payment features enabled</span></footer>
  <script>
  import {bindRoutePicker} from '../lib/route-picker.mjs';
  bindRoutePicker(document.querySelector('#quick-finder'));
